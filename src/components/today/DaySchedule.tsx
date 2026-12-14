@@ -203,9 +203,21 @@ function ClassSessionCard({
   );
 }
 
-export function DaySchedule() {
+export function DaySchedule({
+  courses: coursesProp,
+  persistCheckIns = false,
+}: {
+  courses?: Course[];
+  persistCheckIns?: boolean;
+}) {
   const now = useLiveClock(30_000);
-  const { courses, checkIns, setCheckIns, hydrated } = useAcademicStore();
+  const {
+    courses: storeCourses,
+    checkIns,
+    setCheckIns,
+    hydrated,
+  } = useAcademicStore();
+  const courses = coursesProp ?? storeCourses;
   const [selectedDay, setSelectedDay] = useState<DayOfWeek>(() =>
     defaultWeekday(new Date())
   );
@@ -231,6 +243,7 @@ export function DaySchedule() {
 
   const upsertCheckIn = useCallback(
     (courseId: string, patch: Partial<ClassCheckIn>) => {
+      const previous = checkIns;
       setCheckIns((prev) => {
         const existing = prev.find(
           (c) => c.courseId === courseId && c.date === sessionDate
@@ -252,8 +265,28 @@ export function DaySchedule() {
         };
         return [...prev, entry];
       });
+
+      if (!persistCheckIns || typeof patch.attended !== "boolean") return;
+
+      void fetch("/api/check-ins", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          courseId,
+          sessionDate,
+          attended: patch.attended,
+        }),
+      })
+        .then(async (response) => {
+          if (!response.ok) {
+            setCheckIns(previous);
+          }
+        })
+        .catch(() => {
+          setCheckIns(previous);
+        });
     },
-    [sessionDate, setCheckIns]
+    [checkIns, persistCheckIns, sessionDate, setCheckIns]
   );
 
   const isCourseLive = (course: Course) => {
@@ -267,7 +300,7 @@ export function DaySchedule() {
     return nowMin >= start && nowMin < end;
   };
 
-  if (!hydrated) {
+  if (!hydrated && !coursesProp) {
     return (
       <section className="space-y-4">
         <div className="h-8 w-48 animate-pulse rounded-lg bg-white/5" />

@@ -74,6 +74,7 @@ export function ExamRadar() {
     .filter(
       (a) =>
         !a.completed &&
+        courseMap.has(a.courseId) &&
         (a.type === "exam" ||
           a.type === "quiz" ||
           a.type === "project" ||

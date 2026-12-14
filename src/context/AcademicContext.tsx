@@ -10,7 +10,6 @@ import {
 import {
   INITIAL_ASSIGNMENTS,
   INITIAL_CHECK_INS,
-  INITIAL_COURSES,
   INITIAL_NOTES,
   STORAGE_KEYS,
 } from "@/data/initial-state";
@@ -41,7 +40,7 @@ const AcademicContext = createContext<AcademicStore | null>(null);
 export function AcademicProvider({ children }: { children: ReactNode }) {
   const [courses, setCourses, coursesHydrated] = useLocalStorage<Course[]>(
     STORAGE_KEYS.courses,
-    INITIAL_COURSES
+    []
   );
   const [checkIns, setCheckIns, checkInsHydrated] = useLocalStorage<
     ClassCheckIn[]
@@ -61,7 +60,7 @@ export function AcademicProvider({ children }: { children: ReactNode }) {
     notesHydrated;
 
   const resetToDefaults = useCallback(() => {
-    setCourses(INITIAL_COURSES);
+    setCourses([]);
     setCheckIns(INITIAL_CHECK_INS);
     setAssignments(INITIAL_ASSIGNMENTS);
     setNotes(INITIAL_NOTES);
